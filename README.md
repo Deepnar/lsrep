@@ -1,6 +1,15 @@
 <div align="center">
 
-# LSREP
+<pre>
+██╗     ███████╗██████╗ ███████╗██████╗ 
+██║     ██╔════╝██╔══██╗██╔════╝██╔══██╗
+██║     ███████╗██████╔╝█████╗  ██████╔╝
+██║     ╚════██║██╔══██╗██╔══╝  ██╔═══╝ 
+███████╗███████║██║  ██║███████╗██║     
+╚══════╝╚══════╝╚═╝  ╚═╝╚══════╝╚═╝     
+</pre>
+
+### A Longitudinal State-Replay Protocol for conversational memory
 
 **Find out whether your AI's memory still gets it right after months of conversation, when the facts have changed.**
 
