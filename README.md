@@ -1,13 +1,9 @@
 <div align="center">
 
-<pre>
-██╗     ███████╗██████╗ ███████╗██████╗ 
-██║     ██╔════╝██╔══██╗██╔════╝██╔══██╗
-██║     ███████╗██████╔╝█████╗  ██████╔╝
-██║     ╚════██║██╔══██╗██╔══╝  ██╔═══╝ 
-███████╗███████║██║  ██║███████╗██║     
-╚══════╝╚══════╝╚═╝  ╚═╝╚══════╝╚═╝     
-</pre>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/name-dark.svg">
+  <img src="assets/name-light.svg" width="420" alt="LSREP">
+</picture>
 
 ### A Longitudinal State-Replay Protocol for conversational memory
 
