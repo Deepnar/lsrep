@@ -58,8 +58,10 @@ class AMem:
         spec.loader.exec_module(self.mod)
         import litellm
         litellm.request_timeout = TIMEOUT
-        # In the paper's runs (Ollama 0.32) this call never made the model think. From 0.40 on it does, unless told not to: three times
-        # slower, and about ten times as many links between notes.
+        # In the paper's runs (Ollama 0.32) this call never made the model think. From 0.40 on it does, unless told not to, and is
+        # several times slower.
+        # Not explained yet (2026-12-22): on Ollama 0.40.22 the same model links far more notes than in the paper's run, about 3 for
+        # each of S1's first 50 against 0.2, thinking or not, so more linked notes come back beside each hit.
         plain = lambda **kw: litellm.completion(**{"think": False, **kw})
         self.mod.completion = reaching(plain, litellm.APIConnectionError, litellm.Timeout)
         self.mod.FAILURES.clear()
