@@ -12,7 +12,7 @@ DATASET = "Deepnar/lsrep"
 REVISION = "f9706c9f80292cd94a5b75a3399f883283d1aceb"        # pinned: the same questions and keys for everyone
 SYNTHETIC = ("S1", "S2", "S3", "S4", "S5", "S6", "S7", "S9")   # S8 is S1 rewritten formally: beside S1, never in a total
 PEOPLE = ("STORY", "NOVEL", "VIDEO", "CIRCUIT", "STUDENT", "DEMAND")
-SUITES = {"lite": ("S3", "S6", "DEMAND"), "synthetic": SYNTHETIC, "people": PEOPLE, "all": SYNTHETIC + PEOPLE}
+SUITES = {"lite": ("S5", "DEMAND"), "synthetic": SYNTHETIC, "people": PEOPLE, "all": SYNTHETIC + PEOPLE}
 
 
 @dataclass(frozen=True)

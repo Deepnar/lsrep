@@ -1,8 +1,4 @@
-"""Fetch the pinned A-Mem memory layer (AMEM.json) into vendor/amem/ — stdlib only, so ICE's
-runner can call it too. Refuses any bytes but the pinned ones.
-
-    python experiments/final/baselines/vendor.py
-"""
+"""Fetch A-Mem's memory layer, the exact file its paper evaluated (AMEM.json), once. Refuses any other bytes."""
 
 import hashlib
 import json
@@ -11,7 +7,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PIN = json.loads((HERE / "AMEM.json").read_text())
-TARGET = HERE / "vendor" / "amem" / PIN["file"]
+TARGET = Path.home() / ".cache" / "lsrep" / "amem" / PIN["file"]
 
 
 def fetch():
@@ -27,6 +23,3 @@ def fetch():
     TARGET.write_bytes(raw)
     return TARGET
 
-
-if __name__ == "__main__":
-    print(fetch())

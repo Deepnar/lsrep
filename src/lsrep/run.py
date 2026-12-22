@@ -76,6 +76,8 @@ def replay(name, spec, out, options=None, limit=None):
     h, d = data.load(name), out / name
     d.mkdir(parents=True, exist_ok=True)
     asks = [a for a in h.asks if not limit or a.checkpoint <= limit]
+    if not asks:
+        raise SystemExit(f"{name}: no question is asked in the first {limit} turns; the first ones come after turn {h.asks[0].checkpoint}")
     done = {r["ask"] for r in lines(d / "recalled.jsonl")}
     todo = {}
     for a in asks:
