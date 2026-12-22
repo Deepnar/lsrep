@@ -130,7 +130,7 @@ synthetic histories, evidence found). It was chosen on those same results, so re
 
 ## The paper's results
 
-From [Rashomon Recall](https://github.com/Deepnar/ice#papers) (2026). Evidence found, no model involved:
+From [Rashomon Recall](https://github.com/Deepnar/ice-research#papers) (2026). Evidence found, no model involved:
 
 | Memory | Prompt budget | Six people | Synthetic |
 |---|---|--:|--:|
@@ -203,8 +203,8 @@ your answering model, judge and embedder may not be, and LSREP shows a fixed 4,0
   author = {Sonar, Deepesh},
   title  = {Rashomon Recall: What Makes a Memory System Win, Architecture or Benchmark?},
   year   = {2026},
-  url    = {https://github.com/Deepnar/ice}
+  url    = {https://github.com/Deepnar/ice-research}
 }
 ```
 
-[Apache License 2.0](LICENSE). The code's history before 22 December 2026 comes from [Deepnar/ice](https://github.com/Deepnar/ice).
+[Apache License 2.0](LICENSE). The code's history before 22 December 2026 comes from [Deepnar/ice-research](https://github.com/Deepnar/ice-research).
