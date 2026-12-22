@@ -58,7 +58,10 @@ class AMem:
         spec.loader.exec_module(self.mod)
         import litellm
         litellm.request_timeout = TIMEOUT
-        self.mod.completion = reaching(self.mod.completion, litellm.APIConnectionError, litellm.Timeout)
+        # In the paper's runs (Ollama 0.32) this call never made the model think. From 0.40 on it does, unless told not to: three times
+        # slower, and about ten times as many links between notes.
+        plain = lambda **kw: litellm.completion(**{"think": False, **kw})
+        self.mod.completion = reaching(plain, litellm.APIConnectionError, litellm.Timeout)
         self.mod.FAILURES.clear()
         self.m = self.mod.AgenticMemorySystem(model_name="all-MiniLM-L6-v2", llm_backend="ollama", llm_model=base.MODEL)
         self.note_turn = {}
