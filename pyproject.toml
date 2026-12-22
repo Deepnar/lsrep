@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lsrep"
+version = "0.1.0"
+description = "LSREP: test a conversational memory by replaying a long history and asking each question again as facts change"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [{ name = "Deepesh Sonar" }]
+keywords = ["conversational memory", "long-term memory", "benchmark", "llm evaluation"]
+dependencies = ["httpx>=0.27", "huggingface_hub>=0.25", "tokenizers>=0.20"]
+
+[project.optional-dependencies]
+vector = ["numpy>=1.26", "sentence-transformers>=3.0"]     # the plain vector search baseline
+dev = ["pytest>=8"]
+# Only for re-running the paper's experiments; nobody testing their own memory needs these.
+paper = ["zstandard>=0.22"]                                # check the paper's numbers from its records
+paper-mem0 = ["mem0ai[nlp]==2.2.1", "ollama>=0.6.3"]
+paper-graphiti = ["graphiti-core[kuzu]>=0.31.2"]
+paper-amem = ["sentence-transformers>=5.0", "scikit-learn>=1.5", "nltk>=3.9", "rank-bm25>=0.2.2", "litellm>=1.70", "requests>=2.32"]
+
+[project.scripts]
+lsrep = "lsrep.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lsrep", "src/lsrep_paper"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
