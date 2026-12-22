@@ -7,8 +7,8 @@ from lsrep import data, grade, llm, run, score
 
 
 def test_a_verdict_is_read_or_refused():
-    good = grade.parse('Here: {"grade": "correct", "superseded_used": false, "abstained": true, "reason": "x"}')
-    assert good == dict(grade="correct", old_value=False, abstained=True, reason="x")
+    good = grade.parse('Here: {"grade": "correct", "superseded_used": false, "abstained": true, "reason": "x", "unsupported_claims": ["c", 3]}')
+    assert good == dict(grade="correct", old_value=False, abstained=True, reason="x", claims=["c"])
     assert grade.parse("no json") is None and grade.parse('{"grade": "good"}') is None and grade.parse('{"grade": ') is None
 
 
@@ -30,7 +30,7 @@ def scored(toy):
     d = toy / "out" / "TOY"
     write(d, "pieces.jsonl", [dict(id="a", turns=[1], text="x")])
     write(d, "recalled.jsonl", [dict(ask="kiln@2#0", pieces=["a"]), dict(ask="kiln@4#1", pieces=["a"]), dict(ask="cat@2#0", pieces=[])])
-    write(d, "grades.jsonl", [dict(ask="kiln@2#0", grade="correct", old_value=False, abstained=False),
+    write(d, "grades.jsonl", [dict(ask="kiln@2#0", grade="correct", old_value=False, abstained=False, claims=["a detail"]),
                               dict(ask="kiln@4#1", grade="incorrect", old_value=True, abstained=False),
                               dict(ask="cat@2#0", grade="correct", old_value=False, abstained=True)])
     return toy / "out"
@@ -42,9 +42,28 @@ def test_every_measure(scored, monkeypatch):
     assert score.spread(seen, "right")[0] == pytest.approx(2 / 3)
     assert score.spread(seen, "found")[0] == pytest.approx(0.75)          # 1 of 1, then 1 of 2; the never-said one has nothing to find
     assert score.spread(seen, "complete")[0] == 0.5
-    assert score.spread(seen, "old")[0] == 1.0 and score.spread(seen, "declined")[0] == 1.0
+    assert score.spread(seen, "old")[0] == 1.0 and score.spread(seen, "confident")[0] == 0.0
     assert score.lost(seen) == 1.0
     assert "| synthetic | 3 |" in score.report(seen)
+
+
+def test_the_strict_score_needs_the_claims_checked(scored):
+    assert score.outcomes(scored, ["TOY"])[("TOY", "kiln@2#0")].get("strict") is None
+    write(scored / "TOY", "claims.jsonl", [dict(ask="kiln@2#0", claims={"a detail": "invented"})])
+    seen = score.outcomes(scored, ["TOY"])
+    assert (seen[("TOY", "kiln@2#0")]["right"], seen[("TOY", "kiln@2#0")]["strict"], seen[("TOY", "cat@2#0")].get("strict")) == (1.0, 0.0, None)
+
+
+def test_only_what_was_asked_for_is_shown(scored):
+    seen = score.outcomes(scored, ["TOY"])
+    text = score.report(seen, ["accuracy"], details=False)
+    assert "Right %" in text and "Evidence" not in text
+    assert "Evidence" in score.report(seen, ["found"], details=False) and "Right" not in score.report(seen, ["found"], details=False)
+
+
+def test_the_four_points_take_the_ask_that_belongs_to_them(scored):
+    points = score.at_points(score.outcomes(scored, ["TOY"]))
+    assert {p: sorted(k[1] for k in v) for p, v in points.items()} == {25: [], 50: ["cat@2#0", "kiln@2#0"], 75: [], 100: ["kiln@4#1"]}
 
 
 def test_turns_on_screen_count_as_found(scored):

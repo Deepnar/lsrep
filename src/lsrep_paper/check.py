@@ -69,17 +69,17 @@ def history(h, archive):
             for key, g in json.loads(read())["graded"].items():
                 cond, ask = key.split("|", 1)
                 if cond in conds and ask in asks and g.get("status") == "graded":
-                    verdict = dict(grade=g["grade"], old_value=g.get("superseded_used"), abstained=g.get("abstained"))
-                    out.setdefault((measure, conds[cond]), {})[(h, ask)] = score.outcome(asks[ask], verdict, None)
+                    said = g.get("claims")                               # {claim: where it was found}, on the runs that checked them
+                    verdict = dict(grade=g["grade"], old_value=g.get("superseded_used"), abstained=g.get("abstained"), claims=[1])
+                    checked = None if said is None else {c: "invented" if v == "confirmed_invented" else "stated" for c, v in said.items()}
+                    out.setdefault((measure, conds[cond]), {})[(h, ask)] = score.outcome(asks[ask], verdict, [], claims=checked)
         elif name.rsplit("/", 1)[0] in recalled:
             unit = json.loads(read())
             ask = asks.get(unit["ask"]["id"])
             if ask is None:
                 continue
-            turns = set()
-            for p in unit["stage"].get("selected") or []:
-                turns |= set(p.get("source_turns") or ()) or {int(n) for n in ORDER.findall(p.get("text") or "")}
-            out.setdefault(("found", recalled[name.rsplit("/", 1)[0]]), {})[(h, ask.id)] = score.outcome(ask, None, turns)
+            turns = [set(p.get("source_turns") or ()) or {int(n) for n in ORDER.findall(p.get("text") or "")} for p in unit["stage"].get("selected") or []]
+            out.setdefault(("found", recalled[name.rsplit("/", 1)[0]]), {})[(h, ask.id)] = score.outcome(ask, None, turns if any(turns) else [])
     return out
 
 

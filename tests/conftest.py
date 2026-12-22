@@ -25,6 +25,7 @@ def toy(tmp_path, monkeypatch):
     monkeypatch.setenv("LSREP_DATA", str(tmp_path / "data"))
     monkeypatch.setitem(data.SUITES, "synthetic", ("TOY",))
     monkeypatch.setattr("lsrep.frame.count", lambda text: len(text.split()))       # words, not the downloaded tokenizer
+    monkeypatch.setattr("lsrep.score.count", lambda text: len(text.split()))
     monkeypatch.setattr("lsrep.run.count", lambda text: len(text.split()))
     for cached in (data.folder, data.load):
         cached.cache_clear()

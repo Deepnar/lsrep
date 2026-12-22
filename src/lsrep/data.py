@@ -25,7 +25,8 @@ class Ask:
     question: str
     required: tuple             # what a right answer must contain
     superseded: tuple           # values that were true earlier and no longer are
-    evidence: frozenset         # the turns the key rests on
+    evidence: frozenset         # the turns the key rests on, old values' turns too
+    current: frozenset          # of those, the turns that hold what is right now
     sources: tuple              # the passages themselves, for the judge
     never_said: bool            # the history never states it: the right answer says so
 
@@ -34,7 +35,13 @@ class Ask:
 class History:
     name: str
     turns: tuple
-    asks: tuple
+    asks: tuple                 # the questions, every one at every point it is asked
+    controls: tuple = ()        # messages that need no memory
+
+    def point(self, percent):
+        """The checkpoint nearest to *percent* of the history."""
+        ends = clock.session_ends(self.times)
+        return min(ends, key=lambda e: (abs(e - len(self.turns) * percent / 100), e))
 
     @property
     def times(self):
@@ -44,18 +51,28 @@ class History:
         return clock.asked_at(self.name, self.times, checkpoint)
 
 
+def downloaded(part):
+    """The dataset's local copy holding *part*, fetched the first time only (after that, no network is needed)."""
+    from huggingface_hub import snapshot_download, try_to_load_from_cache
+    kept = isinstance(try_to_load_from_cache(DATASET, f"{part}/keys.json", repo_type="dataset", revision=REVISION), str)
+    return snapshot_download(DATASET, repo_type="dataset", revision=REVISION, allow_patterns=[f"{part}/*"], local_files_only=kept)
+
+
 @lru_cache(maxsize=None)
 def folder(name):
-    """Where one history's files are: $LSREP_DATA (a copy of the dataset), else downloaded once and cached."""
-    group = "six_people" if name in PEOPLE else "synthetic"
-    root = os.environ.get("LSREP_DATA")
-    if not root:
-        from huggingface_hub import snapshot_download
-        root = snapshot_download(DATASET, repo_type="dataset", revision=REVISION, allow_patterns=[f"{group}/{name}/*"])
-    path = Path(root) / group / name
-    if not (path / "conversation.json").exists():
-        raise SystemExit(f"no history {name!r} in {root}: use one of {', '.join(SUITES['all'] + ('S8',))}")
-    return path
+    """Where one history's files are: downloaded once and cached, or in $LSREP_DATA: a copy of the dataset, or your own
+    histories, one folder each (docs/your-own-history.md)."""
+    group, root = "six_people" if name in PEOPLE else "synthetic", os.environ.get("LSREP_DATA")
+    if root:
+        places = [Path(root) / name, Path(root) / group / name]
+    elif name in SUITES["all"] + ("S8",):
+        places = [Path(downloaded(f"{group}/{name}")) / group / name]
+    else:
+        places = []
+    found = next((p for p in places if (p / "conversation.json").exists()), None)
+    if found is None:
+        raise SystemExit(f"no history {name!r}" + (f" in {root}" if root else f": use {', '.join(SUITES['all'] + ('S8',))}, or set LSREP_DATA to your own"))
+    return found
 
 
 def key_id(key):
@@ -72,7 +89,8 @@ def make_ask(key, turns):
         sources.append(dict(turn=c["turn"], role=c.get("role"), date=turn.when.strftime("%Y-%m-%d %H:%M UTC"), text=quote))
     return Ask(id=key_id(key), family=key["family"], type=key["type"], checkpoint=key["checkpoint_turn"], question=key["question"],
                required=tuple(ref.get("required") or ()), superseded=tuple(ref.get("superseded") or ()),
-               evidence=frozenset(s["turn"] for s in sources), sources=tuple(sources), never_said=bool(key.get("expected_abstention")))
+               evidence=frozenset(s["turn"] for s in sources), sources=tuple(sources),
+               current=frozenset(c["turn"] for c in ref.get("citations") or [] if c.get("turn") is not None and c.get("current") is not False), never_said=bool(key.get("expected_abstention")))
 
 
 @lru_cache(maxsize=None)
@@ -83,7 +101,17 @@ def load(name):
     turns = tuple(Turn(r["turn_number"], clock.parse(r["timestamp"]), r["prompt"] or "", r["response"] or "") for r in read("conversation.json"))
     keys = {key_id(k): k for k in read("keys.json") + read("four_points/keys.json")}
     asks = sorted((make_ask(k, turns) for k in keys.values()), key=lambda a: (a.checkpoint, a.id))
-    return History(name, turns, tuple(asks))
+    controls = {a["id"]: Ask(a["id"], a["id"].split("@")[0], a["type"], a["checkpoint_turn"], a["question"], (), (), frozenset(), frozenset(), (), False)
+                for a in read("asks.json") if a["kind"] == "control"}
+    return History(name, turns, tuple(asks), tuple(sorted(controls.values(), key=lambda a: (a.checkpoint, a.id))))
+
+
+@lru_cache(maxsize=None)
+def ledger(name):
+    """Every fact recorded from one history: {"value", "valid_from_turn"}. The claim check looks claims up in it."""
+    path = folder(name) / "fact_ledger.json"
+    found = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    return [e for e in (found["entries"] if isinstance(found, dict) else found) if e.get("valid_from_turn") is not None]
 
 
 def suite(spec):

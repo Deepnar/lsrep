@@ -4,12 +4,21 @@ import random
 import time
 from dataclasses import dataclass, field
 
+from .tokens import count
+
 LOCAL = "http://localhost:11434/v1"                  # Ollama's
 RETRY = {408, 409, 425, 429, 500, 502, 503, 504}
 
 
+CUT = 0.6                                            # tokenizers differ by a fifth or so, never by this much
+
+
 class ModelError(Exception):
     pass
+
+
+class Cut(SystemExit):
+    """A prompt read only in part gives a plausible, wrong answer: the run stops rather than score it."""
 
 
 @dataclass
@@ -53,6 +62,10 @@ class Model:
             if choice.get("finish_reason") == "length":
                 why = f"cut at {self.max_tokens} tokens"
                 break
+            sent, read = sum(count(m["content"]) for m in messages), (reply.get("usage") or {}).get("prompt_tokens")
+            if read and sent > 2_000 and read < CUT * sent:
+                raise Cut(f"{self.name} read {read:,} of about {sent:,} prompt tokens: the server cut the prompt without saying so. Give the "
+                          "model a longer context window (Ollama: a Modelfile with PARAMETER num_ctx), then run the same command again")
             text = (choice.get("message") or {}).get("content") or ""
             if text.strip():
                 return text, reply.get("usage") or {}
