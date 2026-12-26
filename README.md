@@ -147,6 +147,9 @@ From [Rashomon Recall](https://arxiv.org/abs/2612.34986) (2026). Evidence found,
 | A-Mem | its ten best | 49.8 | 73.6 |
 | Graphiti | its ten best | 29.0 | 60.7 |
 
+**[All results](docs/results.md)**: how many answers were right, what happened when a fact had changed, how much text each memory used, and where ICE
+does not win.
+
 Check them yourself: this recomputes the paper's LSREP numbers from every saved answer and grade, with this package's scorer and no model.
 
 ```bash
